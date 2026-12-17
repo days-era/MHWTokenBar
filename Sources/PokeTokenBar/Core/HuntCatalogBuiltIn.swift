@@ -47,9 +47,12 @@ extension HuntCatalog {
         WeaponSeed(id: "longbow", ko: "장궁", en: "Longbow", type: .shot),
     ]
 
-    /// Tier (1…5) → hit points and relative spawn chance. A heavy day of coding is on the order
-    /// of 100M tokens, so tier 1 falls in minutes and tier 5 takes a few days.
-    private static let hpByTier = [1: 5_000_000, 2: 15_000_000, 3: 40_000_000, 4: 100_000_000, 5: 250_000_000]
+    /// 10,000 tokens are one point of damage at 100 attack, so a day of 100M tokens deals about
+    /// 10,000 damage with a level-1 weapon.
+    private static let tokensPerDamage = 10_000
+    /// Tier (1…5) → hit points and relative spawn chance. At the pace above tier 1 falls in
+    /// about an hour and tier 5 takes a few days.
+    private static let hpByTier = [1: 500, 2: 1_500, 3: 4_000, 4: 10_000, 5: 25_000]
     private static let spawnWeightByTier = [1: 40, 2: 30, 3: 18, 4: 9, 5: 3]
 
     /// Attack at level 1…6. Upgrading from level L costs materials of a tier-L monster.
@@ -70,7 +73,7 @@ extension HuntCatalog {
                 names: ["ko": "\(seed.ko)의 핵", "en": "\(seed.en) Core"], tier: seed.tier))
             monsters.append(HuntMonsterDef(
                 id: seed.id, names: ["ko": seed.ko, "en": seed.en], tier: seed.tier,
-                hp: hpByTier[seed.tier] ?? 5_000_000,
+                hp: hpByTier[seed.tier] ?? 500,
                 spawnWeight: spawnWeightByTier[seed.tier] ?? 1,
                 weakTo: seed.weakTo,
                 drops: [
@@ -96,6 +99,7 @@ extension HuntCatalog {
                 id: seed.id, names: ["ko": seed.ko, "en": seed.en], damageType: seed.type,
                 attackByLevel: attackByLevel, upgradeCosts: costs))
         }
-        return HuntCatalog(monsters: monsters, weapons: weapons, materials: materials)
+        return HuntCatalog(monsters: monsters, weapons: weapons, materials: materials,
+                           tokensPerDamage: tokensPerDamage)
     }()
 }

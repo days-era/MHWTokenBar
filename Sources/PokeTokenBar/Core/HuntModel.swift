@@ -69,6 +69,11 @@ struct HuntCatalog: Codable, Sendable, Equatable {
     var monsters: [HuntMonsterDef]
     var weapons: [HuntWeaponDef]
     var materials: [HuntMaterialDef]
+    /// How many tokens make one point of damage with a 100-attack weapon. Raising it lets
+    /// monster HP stay in small, readable numbers; it is the single dial for overall pace.
+    var tokensPerDamage: Int = 1
+
+    enum CodingKeys: String, CodingKey { case monsters, weapons, materials, tokensPerDamage }
 
     func monster(_ id: String) -> HuntMonsterDef? { monsters.first { $0.id == id } }
     func weapon(_ id: String) -> HuntWeaponDef? { weapons.first { $0.id == id } }
@@ -78,6 +83,7 @@ struct HuntCatalog: Codable, Sendable, Equatable {
     /// equipped, and every number that feeds arithmetic is positive.
     var isUsable: Bool {
         guard !weapons.isEmpty, monsters.contains(where: { $0.spawnWeight > 0 }) else { return false }
+        guard (1...HuntBalance.maxTokensPerDamage).contains(tokensPerDamage) else { return false }
         for monster in monsters {
             guard monster.hp > 0, monster.spawnWeight >= 0, monster.dropRolls >= 0 else { return false }
             for drop in monster.drops {
@@ -97,6 +103,18 @@ struct HuntCatalog: Codable, Sendable, Equatable {
     }
 }
 
+extension HuntCatalog {
+    // In an extension so the memberwise initializer survives. `tokensPerDamage` is optional in
+    // the file: a catalog written before it existed means one token per damage.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        monsters = try c.decode([HuntMonsterDef].self, forKey: .monsters)
+        weapons = try c.decode([HuntWeaponDef].self, forKey: .weapons)
+        materials = try c.decode([HuntMaterialDef].self, forKey: .materials)
+        tokensPerDamage = try c.decodeIfPresent(Int.self, forKey: .tokensPerDamage) ?? 1
+    }
+}
+
 enum HuntBalance {
     /// Damage multiplier, in percent, when the monster is weak to the weapon's damage type.
     static let weaknessPercent = 125
@@ -109,13 +127,27 @@ enum HuntBalance {
     /// One usage delta never slays more than this many monsters (corrupt-input backstop).
     static let maxKillsPerUpdate = 100
     /// Clamp for a single usage delta so the arithmetic below cannot overflow `Int`.
-    static let maxTokensPerUpdate = 1_000_000_000_000
+    static let maxTokensPerUpdate = 100_000_000_000
+    static let maxAttack = 10_000
+    static let maxTokensPerDamage = 1_000_000_000
 
-    static func damage(tokens: Int, attack: Int, weak: Bool) -> Int {
+    /// Damage for a token delta. `carry` holds the fraction of a damage point that the previous
+    /// call could not pay out (in units of 1 / (10_000 × tokensPerDamage) damage) — without it,
+    /// every refresh smaller than `tokensPerDamage` tokens would round down to nothing.
+    static func damage(tokens: Int, attack: Int, weak: Bool, tokensPerDamage: Int, carry: inout Int) -> Int {
         let tokens = Swift.min(Swift.max(tokens, 0), maxTokensPerUpdate)
-        let attack = Swift.min(Swift.max(attack, 0), 100_000)
-        let base = tokens * attack / 100
-        return weak ? base * weaknessPercent / 100 : base
+        let attack = Swift.min(Swift.max(attack, 0), maxAttack)
+        let divisor = 10_000 * Swift.min(Swift.max(tokensPerDamage, 1), maxTokensPerDamage)
+        // Largest value: 1e11 × 1e4 × 125 = 1.25e17, plus a carry below 1e13 — inside Int64.
+        let total = tokens * attack * (weak ? weaknessPercent : 100) + Swift.min(Swift.max(carry, 0), divisor - 1)
+        carry = total % divisor
+        return total / divisor
+    }
+
+    /// One token per damage, nothing carried — the plain formula.
+    static func damage(tokens: Int, attack: Int, weak: Bool) -> Int {
+        var carry = 0
+        return damage(tokens: tokens, attack: attack, weak: weak, tokensPerDamage: 1, carry: &carry)
     }
 }
 
@@ -159,6 +191,8 @@ struct HuntState: Codable, Sendable, Equatable {
     /// Newest first.
     var log: [HuntRecord] = []
     var totalDamage = 0
+    /// Fraction of a damage point not yet paid out — see `HuntBalance.damage`.
+    var damageCarry = 0
 
     init() {}
 
@@ -174,6 +208,7 @@ struct HuntState: Codable, Sendable, Equatable {
         eliteKillCounts = (try? c.decodeIfPresent([String: Int].self, forKey: .eliteKillCounts)) ?? [:]
         log = (try? c.decodeIfPresent([HuntRecord].self, forKey: .log)) ?? []
         totalDamage = Swift.max(0, (try? c.decodeIfPresent(Int.self, forKey: .totalDamage)) ?? 0)
+        damageCarry = Swift.max(0, (try? c.decodeIfPresent(Int.self, forKey: .damageCarry)) ?? 0)
     }
 
     func weaponLevel(_ id: String) -> Int { Swift.max(1, weaponLevels[id] ?? 1) }
@@ -263,7 +298,9 @@ enum HuntEngine {
         var pending: Int
         if let active = state.active, let monster = catalog.monster(active.monsterID) {
             pending = HuntBalance.damage(tokens: tokens, attack: attack,
-                                         weak: monster.weakTo.contains(weapon.damageType))
+                                         weak: monster.weakTo.contains(weapon.damageType),
+                                         tokensPerDamage: catalog.tokensPerDamage,
+                                         carry: &state.damageCarry)
         } else {
             return events
         }

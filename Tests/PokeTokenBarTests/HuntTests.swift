@@ -46,6 +46,33 @@ final class HuntEngineTests: XCTestCase {
         XCTAssertEqual(HuntBalance.damage(tokens: -5, attack: 100, weak: false), 0)
     }
 
+    func testTokensPerDamageScalesDamageAndCarriesTheRemainder() {
+        var carry = 0
+        // 10,000 tokens per damage: 25,000 tokens are 2 damage with half a point left over.
+        XCTAssertEqual(HuntBalance.damage(tokens: 25_000, attack: 100, weak: false,
+                                          tokensPerDamage: 10_000, carry: &carry), 2)
+        // The next 5,000 tokens complete the third point instead of being rounded away.
+        XCTAssertEqual(HuntBalance.damage(tokens: 5_000, attack: 100, weak: false,
+                                          tokensPerDamage: 10_000, carry: &carry), 1)
+        XCTAssertEqual(carry, 0)
+    }
+
+    func testSmallRefreshesAddUpToTheSameDamageAsOneLargeOne() {
+        var catalog = catalog(monsterHP: 1_000)
+        catalog.tokensPerDamage = 1_000
+        var drip = state(catalog)
+        for _ in 0..<100 { _ = apply(999, to: &drip, catalog) }   // each one alone is under a point
+        var lump = state(catalog)
+        _ = apply(99_900, to: &lump, catalog)
+        XCTAssertEqual(drip.active?.hpRemaining, lump.active?.hpRemaining)
+        XCTAssertEqual(lump.active?.hpRemaining, 901)
+    }
+
+    func testCatalogWithoutTokensPerDamageDecodesAsOne() throws {
+        let json = #"{"monsters":[],"weapons":[],"materials":[]}"#
+        XCTAssertEqual(try JSONDecoder().decode(HuntCatalog.self, from: Data(json.utf8)).tokensPerDamage, 1)
+    }
+
     func testTokensBelowHPOnlyWoundTheMonster() {
         let catalog = catalog()
         var state = state(catalog)
@@ -197,8 +224,9 @@ final class HuntStoreTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: url) }
         let first = HuntStore(catalog: .builtIn, fileURL: url, rng: SeededRNG(seed: 7))
         XCTAssertNotNil(first.state.active, "a monster is waiting on first launch")
-        first.applyUsage(1_000)
+        first.applyUsage(1_000_000)   // 100 damage at the built-in rate, 125 on a weakness
         let wounded = first.state.active
+        XCTAssertTrue([100, 125].contains(first.state.totalDamage), "\(first.state.totalDamage)")
 
         let second = HuntStore(catalog: .builtIn, fileURL: url, rng: SeededRNG(seed: 99))
         XCTAssertEqual(second.state.active, wounded)

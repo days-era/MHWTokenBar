@@ -70,6 +70,10 @@ struct HuntView: View {
                          + (isWeak ? " · " + text("약점 적중 ×1.25", "weakness ×1.25") : ""))
                         .font(.caption)
                         .foregroundStyle(isWeak ? Color.green : Color.secondary)
+                    Text(text("공격력 100 기준 토큰 \(TokenFormatter.grouped(hunt.catalog.tokensPerDamage))개 = 딜 1",
+                              "\(TokenFormatter.grouped(hunt.catalog.tokensPerDamage)) tokens = 1 damage at 100 attack"))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
                 }
             }
         } else {
