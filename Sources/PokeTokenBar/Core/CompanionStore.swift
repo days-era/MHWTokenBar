@@ -58,6 +58,9 @@ final class CompanionStore {
     /// 세션 내 활성 개체 교체 감지용. await 뒤 이전 개체의 결과가 새 개체를 덮지 않게 한다.
     private var activeGeneration = 0
     private var lastAutoSnapshotDate: Date?
+    /// Called with every token delta the provider ledger accepts as new usage, egg or not.
+    /// Hunt mode listens here so it counts exactly the tokens the companion counts.
+    @ObservationIgnored var onUsageDelta: ((Int) -> Void)?
     private(set) var availableSnapshots: [SaveSnapshot] = []
 
     // MARK: 난이도 배율 (설정 — UserDefaults)
@@ -922,6 +925,7 @@ final class CompanionStore {
                     state.claimedTodayTokensByProvider = newLedger
                     let delta = todayTokensByProvider.values.reduce(0, +)
                     if delta > 0 {
+                        onUsageDelta?(delta)
                         state.usedSinceInstall += delta
                         if state.active == nil {
                             state.eggUsage += delta
@@ -952,6 +956,7 @@ final class CompanionStore {
                     }
                     state.claimedTodayTokensByProvider = ledger
                     if delta > 0 {
+                        onUsageDelta?(delta)
                         state.usedSinceInstall += delta
                         if state.active == nil {
                             state.eggUsage += delta   // 알 인큐베이션 누적

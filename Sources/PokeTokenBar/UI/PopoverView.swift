@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-enum PopoverTab { case home, shop, bag, collection }
+enum PopoverTab { case home, hunt, shop, bag, collection }
 
 /// 팝오버 치수의 단일 소스. 자식이 쓸 수 있는 폭을 알아야 할 때 이 값을 쓴다 — 넘치는 자식이
 /// 부모 폭을 부풀리므로 GeometryReader 로 재면 순환한다.
@@ -87,6 +87,8 @@ final class PopoverNavigation {
 struct PopoverView: View {
     @Environment(UsageStore.self) private var store
     @Environment(CompanionStore.self) private var companion
+    /// Optional: previews and render tests build this view without hunt mode.
+    @Environment(HuntStore.self) private var hunt: HuntStore?
     @Environment(UpdateChecker.self) private var updater
     @Environment(PopoverNavigation.self) private var nav
 
@@ -152,6 +154,9 @@ struct PopoverView: View {
             updateBanner
             Picker("", selection: $nav.tab) {
                 Text(l.home).tag(PopoverTab.home)
+                if hunt != nil {
+                    Text(companion.language == .ko ? "사냥" : "Hunt").tag(PopoverTab.hunt)
+                }
                 Text(l.shop).tag(PopoverTab.shop)
                 Text(l.bag).tag(PopoverTab.bag)
                 Text(l.collection).tag(PopoverTab.collection)
@@ -161,6 +166,8 @@ struct PopoverView: View {
 
             if nav.tab == .collection {
                 CollectionView(store: companion, navigation: nav)
+            } else if nav.tab == .hunt, let hunt {
+                HuntView(hunt: hunt, language: companion.language)
             } else if nav.tab == .bag {
                 BagView(store: companion, nav: nav)
             } else if nav.tab == .shop {
