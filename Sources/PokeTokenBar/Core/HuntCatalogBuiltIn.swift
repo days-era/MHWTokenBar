@@ -83,7 +83,7 @@ extension HuntCatalog {
                     HuntDrop(materialID: commonID(seed.id), weight: 85, min: 1, max: 3),
                     HuntDrop(materialID: rareID(seed.id), weight: 15, min: 1, max: 1),
                 ],
-                dropRolls: 2))
+                dropRolls: 3))
         }
 
         var weapons: [HuntWeaponDef] = []
