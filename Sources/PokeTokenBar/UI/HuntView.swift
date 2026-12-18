@@ -17,8 +17,10 @@ struct HuntView: View {
 
     /// The rare individual's name: the catalog's wording when it has one.
     private var eliteLabel: String {
-        hunt.catalog.eliteNames.map { HuntCatalog.localized($0, lang: language.rawValue, fallback: "Elite") }
-            ?? text("정예", "Elite")
+        if let names = hunt.catalog.eliteNames {
+            return HuntCatalog.localized(names, lang: language.rawValue, fallback: "Elite")
+        }
+        return text("정예", "Elite")
     }
 
     var body: some View {
@@ -78,9 +80,7 @@ struct HuntView: View {
                 .foregroundStyle(.secondary)
                 if let weapon = hunt.equippedWeapon {
                     let isWeak = monster.weakTo.contains(weapon.damageType)
-                    Text(text("장착", "Equipped") + ": \(name(weapon.names, fallback: weapon.id))"
-                         + " · " + text("공격력", "Attack") + " \(hunt.equippedAttack)"
-                         + (isWeak ? " · " + text("약점 적중 ×1.25", "weakness ×1.25") : ""))
+                    Text(equippedLine(weapon, isWeak: isWeak))
                         .font(.caption)
                         .foregroundStyle(isWeak ? Color.green : Color.secondary)
                     Text(text("공격력 100 기준 토큰 \(TokenFormatter.grouped(hunt.catalog.tokensPerDamage))개 = 딜 1",
@@ -137,7 +137,7 @@ struct HuntView: View {
                     .disabled(!hunt.canUpgrade(weapon.id))
             }
             if let cost {
-                Text(text("강화 재료", "Upgrade cost") + ": " + costText(cost))
+                Text(upgradeCostLine(cost))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
@@ -149,10 +149,17 @@ struct HuntView: View {
     }
 
     private func costText(_ cost: [String: Int]) -> String {
-        cost.sorted { $0.key < $1.key }.map { id, quantity in
-            let label = hunt.catalog.material(id).map { name($0.names, fallback: id) } ?? id
-            return "\(label) \(hunt.state.materialCount(id))/\(quantity)"
-        }.joined(separator: ", ")
+        var parts: [String] = []
+        for id in cost.keys.sorted() {
+            let quantity: Int = cost[id] ?? 0
+            var label: String = id
+            if let material = hunt.catalog.material(id) {
+                label = name(material.names, fallback: id)
+            }
+            let owned: Int = hunt.state.materialCount(id)
+            parts.append("\(label) \(owned)/\(quantity)")
+        }
+        return parts.joined(separator: ", ")
     }
 
     // MARK: Materials
@@ -185,8 +192,7 @@ struct HuntView: View {
     private var guideSection: some View {
         let discovered = hunt.state.discoveredMonsterIDs
         return VStack(alignment: .leading, spacing: 4) {
-            Text(text("몬스터 도감", "Field guide")
-                 + " \(discovered.count)/\(hunt.catalog.monsters.count)")
+            Text(guideTitle(discoveredCount: discovered.count))
                 .font(.headline)
             ForEach(hunt.catalog.monsters) { monster in
                 HStack {
@@ -196,14 +202,50 @@ struct HuntView: View {
                         Text("???").font(.caption).foregroundStyle(.tertiary)
                     }
                     Spacer()
-                    let elite = hunt.state.eliteKillCounts[monster.id] ?? 0
-                    Text(text("토벌", "Slain") + " \(hunt.state.kills(monster.id))"
-                         + (elite > 0 ? " · " + eliteLabel + " \(elite)" : ""))
+                    Text(killLine(monster.id))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    // Each label is assembled in its own function, one typed step at a time. Long `+` chains
+    // inside a view builder make the type checker give up ("unable to type-check in reasonable time").
+
+    private func equippedLine(_ weapon: HuntWeaponDef, isWeak: Bool) -> String {
+        let equipped: String = text("장착", "Equipped")
+        let attack: String = text("공격력", "Attack")
+        let weaponName: String = name(weapon.names, fallback: weapon.id)
+        var line: String = "\(equipped): \(weaponName) · \(attack) \(hunt.equippedAttack)"
+        if isWeak {
+            let bonus: String = text("약점 적중 ×1.25", "weakness ×1.25")
+            line += " · \(bonus)"
+        }
+        return line
+    }
+
+    private func upgradeCostLine(_ cost: [String: Int]) -> String {
+        let label: String = text("강화 재료", "Upgrade cost")
+        let list: String = costText(cost)
+        return "\(label): \(list)"
+    }
+
+    private func guideTitle(discoveredCount: Int) -> String {
+        let title: String = text("몬스터 도감", "Field guide")
+        let total: Int = hunt.catalog.monsters.count
+        return "\(title) \(discoveredCount)/\(total)"
+    }
+
+    private func killLine(_ monsterID: String) -> String {
+        let slain: String = text("토벌", "Slain")
+        let kills: Int = hunt.state.kills(monsterID)
+        var line: String = "\(slain) \(kills)"
+        let elite: Int = hunt.state.eliteKillCounts[monsterID] ?? 0
+        if elite > 0 {
+            line += " · \(eliteLabel) \(elite)"
+        }
+        return line
     }
 
     private func damageTypeName(_ type: DamageType) -> String {
