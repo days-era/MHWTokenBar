@@ -8,8 +8,9 @@ import Foundation
 // the built-in catalog is original placeholder content, and a `hunt-catalog.json` in the state
 // directory replaces it without a code change (see `HuntStore`).
 
+/// A weapon's element. A monster that lists it in `weakTo` takes bonus damage.
 enum DamageType: String, Codable, Sendable, CaseIterable {
-    case slash, blunt, pierce, shot
+    case water, ice, fire, dragon, thunder
 }
 
 struct HuntMaterialDef: Codable, Sendable, Equatable, Identifiable {
@@ -72,8 +73,10 @@ struct HuntCatalog: Codable, Sendable, Equatable {
     /// How many tokens make one point of damage with a 100-attack weapon. Raising it lets
     /// monster HP stay in small, readable numbers; it is the single dial for overall pace.
     var tokensPerDamage: Int = 1
+    /// Display name of the rare individual (language code → name). Nil uses the built-in wording.
+    var eliteNames: [String: String]? = nil
 
-    enum CodingKeys: String, CodingKey { case monsters, weapons, materials, tokensPerDamage }
+    enum CodingKeys: String, CodingKey { case monsters, weapons, materials, tokensPerDamage, eliteNames }
 
     func monster(_ id: String) -> HuntMonsterDef? { monsters.first { $0.id == id } }
     func weapon(_ id: String) -> HuntWeaponDef? { weapons.first { $0.id == id } }
@@ -112,6 +115,7 @@ extension HuntCatalog {
         weapons = try c.decode([HuntWeaponDef].self, forKey: .weapons)
         materials = try c.decode([HuntMaterialDef].self, forKey: .materials)
         tokensPerDamage = try c.decodeIfPresent(Int.self, forKey: .tokensPerDamage) ?? 1
+        eliteNames = try c.decodeIfPresent([String: String].self, forKey: .eliteNames)
     }
 }
 

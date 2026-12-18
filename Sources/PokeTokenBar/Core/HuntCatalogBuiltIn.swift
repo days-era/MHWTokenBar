@@ -18,33 +18,34 @@ extension HuntCatalog {
 
     // Two monsters per tier, tier 1 first.
     private static let monsterSeeds: [MonsterSeed] = [
-        MonsterSeed(id: "mosshorn", ko: "이끼뿔", en: "Mosshorn", tier: 1, weakTo: [.slash]),
-        MonsterSeed(id: "pebbleback", ko: "조약등", en: "Pebbleback", tier: 1, weakTo: [.blunt]),
-        MonsterSeed(id: "reedstalker", ko: "갈대추적자", en: "Reedstalker", tier: 2, weakTo: [.shot]),
-        MonsterSeed(id: "emberjaw", ko: "불씨턱", en: "Emberjaw", tier: 2, weakTo: [.pierce]),
-        MonsterSeed(id: "frostmane", ko: "서리갈기", en: "Frostmane", tier: 3, weakTo: [.blunt, .slash]),
-        MonsterSeed(id: "duneglider", ko: "모래활공수", en: "Duneglider", tier: 3, weakTo: [.shot]),
-        MonsterSeed(id: "thundercrest", ko: "천둥볏", en: "Thundercrest", tier: 4, weakTo: [.pierce]),
-        MonsterSeed(id: "ironhide", ko: "무쇠가죽", en: "Ironhide", tier: 4, weakTo: [.blunt]),
-        MonsterSeed(id: "abyssfin", ko: "심연지느러미", en: "Abyssfin", tier: 5, weakTo: [.slash]),
-        MonsterSeed(id: "starcoil", ko: "별똬리", en: "Starcoil", tier: 5, weakTo: [.shot, .pierce]),
+        MonsterSeed(id: "mosshorn", ko: "이끼뿔", en: "Mosshorn", tier: 1, weakTo: [.fire]),
+        MonsterSeed(id: "pebbleback", ko: "조약등", en: "Pebbleback", tier: 1, weakTo: [.water]),
+        MonsterSeed(id: "reedstalker", ko: "갈대추적자", en: "Reedstalker", tier: 2, weakTo: [.thunder]),
+        MonsterSeed(id: "emberjaw", ko: "불씨턱", en: "Emberjaw", tier: 2, weakTo: [.water]),
+        MonsterSeed(id: "frostmane", ko: "서리갈기", en: "Frostmane", tier: 3, weakTo: [.fire, .thunder]),
+        MonsterSeed(id: "duneglider", ko: "모래활공수", en: "Duneglider", tier: 3, weakTo: [.ice]),
+        MonsterSeed(id: "thundercrest", ko: "천둥볏", en: "Thundercrest", tier: 4, weakTo: [.ice]),
+        MonsterSeed(id: "ironhide", ko: "무쇠가죽", en: "Ironhide", tier: 4, weakTo: [.dragon]),
+        MonsterSeed(id: "abyssfin", ko: "심연지느러미", en: "Abyssfin", tier: 5, weakTo: [.thunder]),
+        MonsterSeed(id: "starcoil", ko: "별똬리", en: "Starcoil", tier: 5, weakTo: [.dragon, .ice]),
     ]
 
+    // 14 weapons over the five elements (3 / 3 / 3 / 3 / 2).
     private static let weaponSeeds: [WeaponSeed] = [
-        WeaponSeed(id: "greatblade", ko: "대도", en: "Greatblade", type: .slash),
-        WeaponSeed(id: "saber", ko: "장도", en: "Saber", type: .slash),
-        WeaponSeed(id: "sword_buckler", ko: "검과 버클러", en: "Sword & Buckler", type: .slash),
-        WeaponSeed(id: "twin_daggers", ko: "쌍단검", en: "Twin Daggers", type: .slash),
-        WeaponSeed(id: "war_maul", ko: "전투망치", en: "War Maul", type: .blunt),
-        WeaponSeed(id: "drum_club", ko: "북곤봉", en: "Drum Club", type: .blunt),
-        WeaponSeed(id: "flail", ko: "쇠도리깨", en: "Flail", type: .blunt),
-        WeaponSeed(id: "pike", ko: "장창", en: "Pike", type: .pierce),
-        WeaponSeed(id: "halberd", ko: "미늘창", en: "Halberd", type: .pierce),
-        WeaponSeed(id: "glaive", ko: "언월도", en: "Glaive", type: .pierce),
-        WeaponSeed(id: "battle_axe", ko: "전투도끼", en: "Battle Axe", type: .slash),
-        WeaponSeed(id: "crossbow", ko: "석궁", en: "Crossbow", type: .shot),
-        WeaponSeed(id: "hand_cannon", ko: "수포", en: "Hand Cannon", type: .shot),
-        WeaponSeed(id: "longbow", ko: "장궁", en: "Longbow", type: .shot),
+        WeaponSeed(id: "greatblade", ko: "대도", en: "Greatblade", type: .fire),
+        WeaponSeed(id: "saber", ko: "장도", en: "Saber", type: .water),
+        WeaponSeed(id: "sword_buckler", ko: "검과 버클러", en: "Sword & Buckler", type: .ice),
+        WeaponSeed(id: "twin_daggers", ko: "쌍단검", en: "Twin Daggers", type: .thunder),
+        WeaponSeed(id: "war_maul", ko: "전투망치", en: "War Maul", type: .dragon),
+        WeaponSeed(id: "drum_club", ko: "북곤봉", en: "Drum Club", type: .water),
+        WeaponSeed(id: "flail", ko: "쇠도리깨", en: "Flail", type: .ice),
+        WeaponSeed(id: "pike", ko: "장창", en: "Pike", type: .thunder),
+        WeaponSeed(id: "halberd", ko: "미늘창", en: "Halberd", type: .fire),
+        WeaponSeed(id: "glaive", ko: "언월도", en: "Glaive", type: .dragon),
+        WeaponSeed(id: "battle_axe", ko: "전투도끼", en: "Battle Axe", type: .ice),
+        WeaponSeed(id: "crossbow", ko: "석궁", en: "Crossbow", type: .water),
+        WeaponSeed(id: "hand_cannon", ko: "수포", en: "Hand Cannon", type: .fire),
+        WeaponSeed(id: "longbow", ko: "장궁", en: "Longbow", type: .thunder),
     ]
 
     /// 10,000 tokens are one point of damage at 100 attack, so a day of 100M tokens deals about
@@ -55,8 +56,10 @@ extension HuntCatalog {
     private static let hpByTier = [1: 500, 2: 1_500, 3: 4_000, 4: 10_000, 5: 25_000]
     private static let spawnWeightByTier = [1: 40, 2: 30, 3: 18, 4: 9, 5: 3]
 
-    /// Attack at level 1…6. Upgrading from level L costs materials of a tier-L monster.
-    private static let attackByLevel = [100, 120, 145, 175, 210, 250]
+    /// Attack at level 1…8.
+    private static let attackByLevel = [100, 120, 145, 175, 210, 250, 295, 345]
+    /// Monster tier whose materials pay for the upgrade out of level 1, 2, … 7.
+    private static let costTierByLevel = [1, 2, 3, 3, 4, 4, 5]
 
     private static func commonID(_ monsterID: String) -> String { "\(monsterID)_hide" }
     private static func rareID(_ monsterID: String) -> String { "\(monsterID)_core" }
@@ -87,10 +90,12 @@ extension HuntCatalog {
         for (index, seed) in weaponSeeds.enumerated() {
             var costs: [[String: Int]] = []
             for level in 1..<attackByLevel.count {
-                // Alternate between the two monsters of the tier so weapons want different hunts.
-                let tierMonsters = monsterSeeds.filter { $0.tier == level }
+                let tier = costTierByLevel[min(level, costTierByLevel.count) - 1]
+                let tierMonsters = monsterSeeds.filter { $0.tier == tier }
                 guard !tierMonsters.isEmpty else { costs.append([:]); continue }
-                let source = tierMonsters[index % tierMonsters.count]
+                // Shift by level as well as by weapon: a tier used for two levels in a row asks
+                // for the other monster the second time, and weapons want different hunts.
+                let source = tierMonsters[(index + level) % tierMonsters.count]
                 var cost = [commonID(source.id): 2 + level * 2]
                 if level >= 3 { cost[rareID(source.id)] = level - 2 }
                 costs.append(cost)

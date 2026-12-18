@@ -5,19 +5,19 @@ import XCTest
 final class HuntEngineTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    /// One monster (100 HP, weak to blunt, always drops 2 scales), a slash and a blunt weapon.
+    /// One monster (100 HP, weak to water, always drops 2 scales), a fire and a water weapon.
     private func catalog(monsterHP: Int = 100) -> HuntCatalog {
         HuntCatalog(
             monsters: [
                 HuntMonsterDef(id: "m", names: ["en": "M"], tier: 1, hp: monsterHP, spawnWeight: 1,
-                               weakTo: [.blunt],
+                               weakTo: [.water],
                                drops: [HuntDrop(materialID: "scale", weight: 1, min: 2, max: 2)],
                                dropRolls: 1),
             ],
             weapons: [
-                HuntWeaponDef(id: "blade", names: ["en": "Blade"], damageType: .slash,
+                HuntWeaponDef(id: "blade", names: ["en": "Blade"], damageType: .fire,
                               attackByLevel: [100, 200], upgradeCosts: [["scale": 4]]),
-                HuntWeaponDef(id: "maul", names: ["en": "Maul"], damageType: .blunt,
+                HuntWeaponDef(id: "maul", names: ["en": "Maul"], damageType: .water,
                               attackByLevel: [100], upgradeCosts: []),
             ],
             materials: [HuntMaterialDef(id: "scale", names: ["en": "Scale"], tier: 1)])
@@ -204,6 +204,54 @@ final class HuntEngineTests: XCTestCase {
                 for id in cost.keys { XCTAssertTrue(materialIDs.contains(id), id) }
             }
         }
+    }
+
+    func testBuiltInWeaponsReachLevelEightAndCoverEveryElement() {
+        let catalog = HuntCatalog.builtIn
+        XCTAssertTrue(catalog.weapons.allSatisfy { $0.maxLevel == 8 })
+        XCTAssertEqual(Set(catalog.weapons.map(\.damageType)), Set(DamageType.allCases))
+        // Every monster must be weak to an element some weapon has, or its bonus is unreachable.
+        let available = Set(catalog.weapons.map(\.damageType))
+        for monster in catalog.monsters {
+            XCTAssertFalse(available.isDisjoint(with: monster.weakTo), monster.id)
+        }
+    }
+
+    func testSpriteSheetFramesAreReadLeftToRightTopToBottom() {
+        let sheet = HuntSpriteSheet(image: "m-idle.png", frameWidth: 10, frameHeight: 8, frames: 5,
+                                    columns: 3, rows: 2, frameDurationMs: 100, loop: true)
+        XCTAssertEqual(sheet.frameOrigin(0).x, 0)
+        XCTAssertEqual(sheet.frameOrigin(2).x, 20)
+        XCTAssertEqual(sheet.frameOrigin(3).x, 0)
+        XCTAssertEqual(sheet.frameOrigin(3).y, 8)
+        XCTAssertTrue(sheet.fits(pixelWidth: 30, pixelHeight: 16))
+        XCTAssertFalse(sheet.fits(pixelWidth: 29, pixelHeight: 16), "the image is narrower than the grid")
+    }
+
+    func testSpriteSheetWithNoFramesIsRejected() {
+        let sheet = HuntSpriteSheet(image: "m-idle.png", frameWidth: 10, frameHeight: 8, frames: 0,
+                                    columns: 3, rows: 1, frameDurationMs: 100, loop: true)
+        XCTAssertFalse(sheet.fits(pixelWidth: 30, pixelHeight: 8))
+    }
+
+    func testSpriteSheetLookupPrefersTheSharpestVariant() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hunt-assets-\(UUID().uuidString)")
+        let monsters = root.appendingPathComponent("monsters")
+        try FileManager.default.createDirectory(at: monsters, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertNil(HuntAssets.spriteSheetURL(monsterID: "m", root: root))
+        try Data("{}".utf8).write(to: monsters.appendingPathComponent("m-idle@1x.json"))
+        XCTAssertEqual(HuntAssets.spriteSheetURL(monsterID: "m", root: root)?.lastPathComponent, "m-idle@1x.json")
+        try Data("{}".utf8).write(to: monsters.appendingPathComponent("m-idle@3x.json"))
+        XCTAssertEqual(HuntAssets.spriteSheetURL(monsterID: "m", root: root)?.lastPathComponent, "m-idle@3x.json")
+    }
+
+    func testAssetNamesCannotLeaveTheAssetsFolder() {
+        XCTAssertTrue(HuntAssets.isSafeName("jin-dahaad-idle@3x.png"))
+        XCTAssertFalse(HuntAssets.isSafeName("../secret"))
+        XCTAssertFalse(HuntAssets.isSafeName("a/b"))
+        XCTAssertFalse(HuntAssets.isSafeName(".hidden"))
+        XCTAssertFalse(HuntAssets.isSafeName(""))
     }
 
     func testCatalogWithNothingToSpawnIsNotUsable() {

@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Hunt tab — the monster in front of you, the weapon rack, materials and the field guide.
-/// Artwork is deliberately absent: monsters and weapons render as text and plain shapes until
-/// sprites exist. Fixed height, like the other tabs (keeps the popover from resizing).
+/// Artwork comes from the `hunt-assets` folder (`HuntAssets`) and is optional: without it,
+/// monsters render as text and icons as system symbols. Fixed height, like the other tabs
+/// (keeps the popover from resizing).
 @MainActor
 struct HuntView: View {
     let hunt: HuntStore
@@ -12,6 +13,12 @@ struct HuntView: View {
     private func text(_ ko: String, _ en: String) -> String { isKorean ? ko : en }
     private func name(_ names: [String: String], fallback: String) -> String {
         HuntCatalog.localized(names, lang: language.rawValue, fallback: fallback)
+    }
+
+    /// The rare individual's name: the catalog's wording when it has one.
+    private var eliteLabel: String {
+        hunt.catalog.eliteNames.map { HuntCatalog.localized($0, lang: language.rawValue, fallback: "Elite") }
+            ?? text("정예", "Elite")
     }
 
     var body: some View {
@@ -36,6 +43,8 @@ struct HuntView: View {
     private var activeSection: some View {
         if let active = hunt.state.active, let monster = hunt.activeMonster {
             VStack(alignment: .leading, spacing: 6) {
+                HuntSpriteView(monsterID: monster.id, height: 96)
+                    .frame(maxWidth: .infinity)
                 HStack(spacing: 6) {
                     Text(name(monster.names, fallback: monster.id))
                         .font(.title3.weight(.semibold))
@@ -43,7 +52,7 @@ struct HuntView: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                     if active.isElite {
-                        Text(text("정예", "Elite"))
+                        Text(eliteLabel)
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
@@ -58,7 +67,11 @@ struct HuntView: View {
                     Text("HP \(TokenFormatter.compact(active.hpRemaining)) / \(TokenFormatter.compact(active.maxHP))")
                     Spacer()
                     if !monster.weakTo.isEmpty {
-                        Text(text("약점", "Weak to") + ": " + monster.weakTo.map(damageTypeName).joined(separator: ", "))
+                        Text(text("약점", "Weak to"))
+                        ForEach(monster.weakTo, id: \.self) { element in
+                            elementIcon(element, size: 12)
+                            Text(damageTypeName(element))
+                        }
                     }
                 }
                 .font(.caption)
@@ -100,8 +113,11 @@ struct HuntView: View {
         let cost = weapon.upgradeCost(fromLevel: level)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
+                HuntIconView(url: HuntAssets.weaponIconURL(weapon.id),
+                             fallbackSystemName: "shield.lefthalf.filled", size: 18)
                 Text(name(weapon.names, fallback: weapon.id))
                     .font(.callout.weight(isEquipped ? .semibold : .regular))
+                elementIcon(weapon.damageType, size: 12)
                 Text("Lv.\(level) · \(damageTypeName(weapon.damageType)) · \(weapon.attack(atLevel: level))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -182,7 +198,7 @@ struct HuntView: View {
                     Spacer()
                     let elite = hunt.state.eliteKillCounts[monster.id] ?? 0
                     Text(text("토벌", "Slain") + " \(hunt.state.kills(monster.id))"
-                         + (elite > 0 ? " · " + text("정예", "Elite") + " \(elite)" : ""))
+                         + (elite > 0 ? " · " + eliteLabel + " \(elite)" : ""))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -192,10 +208,24 @@ struct HuntView: View {
 
     private func damageTypeName(_ type: DamageType) -> String {
         switch type {
-        case .slash: return text("참격", "Slash")
-        case .blunt: return text("타격", "Blunt")
-        case .pierce: return text("관통", "Pierce")
-        case .shot: return text("사격", "Shot")
+        case .water: return text("물", "Water")
+        case .ice: return text("얼음", "Ice")
+        case .fire: return text("불", "Fire")
+        case .dragon: return text("용", "Dragon")
+        case .thunder: return text("번개", "Thunder")
         }
+    }
+
+    /// The element's icon from `hunt-assets/elements`, or a system symbol standing in for it.
+    private func elementIcon(_ type: DamageType, size: CGFloat) -> some View {
+        let symbol: String
+        switch type {
+        case .water: symbol = "drop.fill"
+        case .ice: symbol = "snowflake"
+        case .fire: symbol = "flame.fill"
+        case .dragon: symbol = "sparkles"
+        case .thunder: symbol = "bolt.fill"
+        }
+        return HuntIconView(url: HuntAssets.elementIconURL(type), fallbackSystemName: symbol, size: size)
     }
 }
